@@ -30,8 +30,14 @@ def load_mesh(file_name):
             "__module__", "discretize"
         )  # default to loading from discretize
         class_name = jsondict.pop("__class__")
+        if module_name != "discretize" and not module_name.startswith("discretize."):
+            raise ValueError(f"{module_name!r} is not a discretize module")
         mod = importlib.import_module(module_name)
         cls = getattr(mod, class_name)
+        from discretize.base import BaseMesh
+
+        if not (isinstance(cls, type) and issubclass(cls, BaseMesh)):
+            raise ValueError(f"{class_name!r} is not a discretize mesh class")
         if "_n" in jsondict:
             jsondict["shape_cells"] = jsondict.pop(
                 "_n"
