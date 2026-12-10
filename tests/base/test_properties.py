@@ -84,6 +84,37 @@ class TensorTest(unittest.TestCase):
         with self.assertRaises(AttributeError):
             self.mesh.shape_cells = [4, 5]
 
+    def test_load_mesh_rejects_untrusted_module_or_class(self):
+        import json
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            bad_module = os.path.join(tmpdir, "bad_module.json")
+            with open(bad_module, "w") as fp:
+                json.dump(
+                    {
+                        "__module__": "timeit",
+                        "__class__": "timeit",
+                        "stmt": "raise AssertionError('must not execute')",
+                        "number": 1,
+                    },
+                    fp,
+                )
+            with self.assertRaises(ValueError):
+                discretize.load_mesh(bad_module)
+
+            bad_class = os.path.join(tmpdir, "bad_class.json")
+            with open(bad_class, "w") as fp:
+                json.dump(
+                    {
+                        "__module__": "discretize.utils.io_utils",
+                        "__class__": "download",
+                    },
+                    fp,
+                )
+            with self.assertRaises(ValueError):
+                discretize.load_mesh(bad_class)
+
 
 class CylTest(unittest.TestCase):
     n = [4, 1, 9]
